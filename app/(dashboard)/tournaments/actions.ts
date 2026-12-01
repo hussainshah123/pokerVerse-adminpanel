@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { ADMIN_API } from "@/lib/auth";
 import type { ActionState } from "@/lib/action-state";
 import type { AdminTournamentItem, CreateTournamentRequest } from "@/lib/admin.contracts";
-import { fbool, fdate, fint, freason, freq, run, ValidationError } from "@/lib/mutate";
+import { fbool, fdate, fint, freason, freq, fstr, run, ValidationError } from "@/lib/mutate";
 
 export async function createTournament(_prev: ActionState, fd: FormData): Promise<ActionState> {
   let created: AdminTournamentItem | null = null;
@@ -27,10 +27,18 @@ export async function createTournament(_prev: ActionState, fd: FormData): Promis
       lateRegLevels: fint(fd, "lateRegLevels"),
       reEntry: fbool(fd, "reEntry"),
       registrationOpensMinutes: fint(fd, "registrationOpensMinutes"),
+      notifyPlayers: fbool(fd, "notifyPlayers"),
+      announcement: fstr(fd, "announcement"),
     };
+    if (body.announcement !== undefined && (body.announcement.length < 3 || body.announcement.length > 200)) {
+      throw new ValidationError("Notification message must be 3–200 characters");
+    }
     if (body.minPlayers > body.maxPlayers) throw new ValidationError("Min players must be ≤ max players");
     created = await api<AdminTournamentItem>(`${ADMIN_API}/tournaments`, { method: "POST", body });
-  }, "Tournament scheduled");
+  }, () => {
+    const n = (created as AdminTournamentItem | null)?.notified ?? 0;
+    return n > 0 ? `Tournament scheduled — announced to ${n.toLocaleString("en-US")} players` : "Tournament scheduled";
+  });
   if (state?.ok && created) redirect(`/tournaments/${(created as AdminTournamentItem).tournamentId}`);
   return state;
 }

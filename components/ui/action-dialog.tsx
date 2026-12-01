@@ -5,11 +5,13 @@ import type { ActionState, FormAction } from "@/lib/action-state";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "./button";
 import { toast } from "./toast";
 import { cn } from "@/lib/cn";
+import type { TableDesignView } from "@/lib/admin.contracts";
+import { TableDesignField } from "../table-design-field";
 
 export type FieldDef = {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "number" | "select" | "checkbox" | "date" | "datetime-local" | "password" | "email" | "url" | "json";
+  type?: "text" | "textarea" | "number" | "select" | "checkbox" | "date" | "datetime-local" | "password" | "email" | "url" | "json" | "tableDesign";
   required?: boolean;
   defaultValue?: string | number | boolean | null;
   options?: Array<{ value: string; label: string }>;
@@ -32,6 +34,10 @@ export function FormFields({ fields, idPrefix }: { fields: FieldDef[]; idPrefix:
         const type = f.type ?? "text";
         const wide = f.wide ?? (type === "textarea" || type === "json");
         const helpId = f.help ? `${id}-help` : undefined;
+        if (type === "tableDesign") {
+          const initial = typeof f.defaultValue === "string" && f.defaultValue ? (JSON.parse(f.defaultValue) as TableDesignView) : null;
+          return <TableDesignField key={f.name} name={f.name} defaultValue={initial} />;
+        }
         if (type === "checkbox") {
           return (
             <label key={f.name} htmlFor={id} className={cn("flex items-center gap-2 text-sm text-ivory", wide && "sm:col-span-2")}>
@@ -152,6 +158,7 @@ export function ActionDialog({
   confirmPhrase,
   icon,
   keepOpenOnSuccess,
+  wide,
 }: {
   action: FormAction;
   label: ReactNode;
@@ -167,6 +174,8 @@ export function ActionDialog({
   confirmPhrase?: string;
   icon?: ReactNode;
   keepOpenOnSuccess?: boolean;
+  /** Wider dialog (e.g. the table designer). */
+  wide?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -217,7 +226,7 @@ export function ActionDialog({
       <dialog
         ref={dialogRef}
         aria-labelledby={`${id}-title`}
-        className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-xl border border-line-strong bg-panel p-0 text-ivory shadow-2xl"
+        className={cn("m-auto rounded-xl", wide ? "w-[min(920px,calc(100vw-2rem))]" : "w-[min(560px,calc(100vw-2rem))]", " border border-line-strong bg-panel p-0 text-ivory shadow-2xl")}
       >
         <form ref={formRef} action={formAction} className="flex max-h-[85vh] flex-col">
           <div className={cn("border-b px-5 py-4", danger ? "border-coral/30" : "border-line")}>

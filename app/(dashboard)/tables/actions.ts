@@ -3,8 +3,8 @@
 import { api } from "@/lib/api";
 import { ADMIN_API } from "@/lib/auth";
 import type { ActionState } from "@/lib/action-state";
-import type { AdminTableListItem, CreateTableTemplateRequest, TableTemplateView } from "@/lib/admin.contracts";
-import { fbool, fint, freq, fstr, run, ValidationError } from "@/lib/mutate";
+import type { AdminTableListItem, CreateTableTemplateRequest, TableDesignView, TableTemplateView } from "@/lib/admin.contracts";
+import { fbool, fint, fjson, freq, fstr, run, ValidationError } from "@/lib/mutate";
 
 function readTemplate(fd: FormData): CreateTableTemplateRequest {
   const maxSeats = fint(fd, "maxSeats");
@@ -26,12 +26,14 @@ function readTemplate(fd: FormData): CreateTableTemplateRequest {
     turnSeconds: fint(fd, "turnSeconds") ?? null,
     seeded: fbool(fd, "seeded"),
     enabled: fbool(fd, "enabled"),
+    // Empty = automatic look (clears a previous design on edit).
+    design: fjson<TableDesignView>(fd, "design") ?? null,
     reason: fstr(fd, "reason"),
   };
 }
 
 export async function createTemplate(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  return run(() => api<TableTemplateView>(`${ADMIN_API}/table-templates`, { method: "POST", body: readTemplate(fd) }), "Template created");
+  return run(() => api<TableTemplateView>(`${ADMIN_API}/table-templates`, { method: "POST", body: readTemplate(fd) }), (r) => `Table “${(r as TableTemplateView).name}” created${(r as TableTemplateView).seeded ? " and opened in the lobby" : ""}`);
 }
 
 export async function updateTemplate(templateId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {

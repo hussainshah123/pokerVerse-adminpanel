@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { ActionDialog, type FieldDef } from "@/components/ui/action-dialog";
 import { chips, date, num } from "@/lib/format";
+import { DesignSwatch } from "@/components/design-swatch";
 import { createTemplate, openFromTemplate, setTemplateEnabled, updateTemplate } from "./actions";
 
 export const metadata: Metadata = { title: "Table configuration" };
@@ -34,7 +35,8 @@ function templateFields(t?: TableTemplateView): FieldDef[] {
     { name: "minBuyIn", label: "Min buy-in", type: "number", required: true, min: 1, defaultValue: t?.minBuyIn, help: "≥ 20 big blinds" },
     { name: "maxBuyIn", label: "Max buy-in", type: "number", required: true, min: 1, defaultValue: t?.maxBuyIn },
     { name: "enabled", label: "Enabled", type: "checkbox", defaultValue: t?.enabled ?? true },
-    { name: "seeded", label: "Keep one table open in the lobby", type: "checkbox", defaultValue: t?.seeded ?? false },
+    { name: "seeded", label: "Keep one table open in the lobby", type: "checkbox", defaultValue: t?.seeded ?? !t, help: t ? undefined : "opens it right away" },
+    { name: "design", label: "Table design", type: "tableDesign", defaultValue: t?.design ? JSON.stringify(t.design) : "" },
     { name: "reason", label: "Change note (audit log)", type: "text", wide: true },
   ];
 }
@@ -47,10 +49,10 @@ export default async function TablesConfigPage() {
       <PageHeader
         eyebrow="Game"
         title="Table & stake configuration"
-        description="Cash-table templates. Changes apply to tables opened afterwards; running tables keep their stakes."
+        description="Create cash tables with your own stakes and design (shape, felt, rail, trim). Changes apply to tables opened afterwards; running tables keep theirs."
         actions={
           manage ? (
-            <ActionDialog action={createTemplate} label="New template" title="Create table template" variant="primary" size="md" fields={templateFields()} submitLabel="Create" />
+            <ActionDialog action={createTemplate} label="New table" title="Create a table" variant="primary" size="md" wide fields={templateFields()} submitLabel="Create table" />
           ) : undefined
         }
       />
@@ -74,6 +76,10 @@ export default async function TablesConfigPage() {
                   </div>
                 ),
               },
+              {
+                header: "Design",
+                cell: (r) => (r.design ? <DesignSwatch design={r.design} /> : <span className="text-xs text-subtle">Automatic</span>),
+              },
               { header: "Seats", align: "right", sort: (r) => r.maxSeats, cell: (r) => r.maxSeats },
               { header: "Blinds", sort: (r) => r.bigBlind, cell: (r) => <span className="font-mono text-gold">{chips(r.smallBlind)}/{chips(r.bigBlind)}</span> },
               { header: "Buy-in", sort: (r) => r.minBuyIn, cell: (r) => <span className="font-mono text-xs">{chips(r.minBuyIn)} – {chips(r.maxBuyIn)}</span> },
@@ -95,7 +101,7 @@ export default async function TablesConfigPage() {
                 cell: (r) =>
                   manage ? (
                     <div className="flex justify-end gap-1.5">
-                      <ActionDialog action={updateTemplate.bind(null, r.templateId)} label="Edit" title={`Edit ${r.name}`} variant="outline" fields={templateFields(r)} submitLabel="Save" />
+                      <ActionDialog action={updateTemplate.bind(null, r.templateId)} label="Edit" title={`Edit ${r.name}`} variant="outline" wide fields={templateFields(r)} submitLabel="Save" />
                       {r.enabled && (
                         <ActionDialog action={openFromTemplate.bind(null, r.templateId)} label="Open table" title={`Open a new “${r.name}” table`} description="Opens one more lobby table with this configuration." submitLabel="Open" />
                       )}

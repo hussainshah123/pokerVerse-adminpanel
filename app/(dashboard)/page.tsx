@@ -9,6 +9,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { BarChart, HBars, LineChart } from "@/components/charts/charts";
 import { MatrixTable, MethodDonut, PlatformDonut, PlatformMethodBars } from "@/components/signup-charts";
 import { compact, dateTime, num } from "@/lib/format";
+import { countryName, flag } from "@/lib/countries";
 import { str, type SearchParams } from "@/lib/params";
 
 const RANGES = [
@@ -107,6 +108,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <MatrixTable matrix={matrix} />
           </Card>
         </div>
+      </section>
+
+      <section className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {(
+          [
+            ["Players by country", "Where each account last played from", d.countries.players],
+            ["Online now by country", "Seated or connected right now", d.countries.online],
+            ["New players by country", "Signups, last 30 days", d.countries.signups30d],
+          ] as const
+        ).map(([title, subtitle, map]) => (
+          <Card key={title} title={title} subtitle={subtitle}>
+            <HBars
+              label={title}
+              data={Object.entries(map)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10)
+                .map(([code, value]) => ({ name: `${flag(code)} ${countryName(code)}`, value }))}
+            />
+          </Card>
+        ))}
       </section>
 
       <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">

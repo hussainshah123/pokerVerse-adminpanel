@@ -348,6 +348,14 @@ export interface PlayerSourceView {
   lastSeenAt: number | null;
   /** UTC days with activity in the last 90 days (count). */
   activeDays90: number;
+  /** ISO 3166-1 alpha-2 where the account signed up (from IP, else device region). */
+  signupCountry: string | null;
+  /** Where the account last played from. */
+  lastCountry: string | null;
+  /** IP = detected from the network address; DEVICE = the phone's region setting. */
+  countrySource: 'IP' | 'DEVICE' | null;
+  /** Distinct countries seen, oldest first (max 10). */
+  countriesSeen: string[];
 }
 
 // ==================================================================== 1 dashboard
@@ -386,6 +394,8 @@ export interface DashboardResponse {
   vip: { active: number };
   economy: { chipsInWallets: number; chipsOnTables: number; chipsInCirculation: number; chipDebt: number; reconciliationMismatches: number };
   signups: { today: PlatformMethodMatrix; last7d: PlatformMethodMatrix; last30d: PlatformMethodMatrix };
+  /** ISO country code → count. `players`: where each account last played from; `online`: playing right now; `signups30d`: where new accounts came from. 'ZZ' = unknown. */
+  countries: { players: Record<string, number>; online: Record<string, number>; signups30d: Record<string, number> };
   queues: { openReports: number; openTickets: number; pendingAppeals: number };
   /** 14 days, oldest first. */
   series: { signups: DailyPoint[]; dau: DailyPoint[]; purchases: DailyPoint[] };
@@ -407,6 +417,7 @@ export interface AdminPlayerListItem extends PlayerSourceView {
   vip: boolean;
   level: number;
   balance: number;
+  /** The profile country if the player set one, else the detected one (IP / device region). */
   country: string | null;
   online: boolean;
   createdAt: number;
@@ -421,6 +432,8 @@ export interface PlayerSearchQuery extends PageQuery {
   /** 'true' | 'false' */
   guest?: boolean;
   vip?: boolean;
+  /** ISO 3166-1 alpha-2 (profile country, else detected country). */
+  country?: string;
   /** Default `createdAt` (newest first). */
   sort?: 'createdAt' | 'lastSeenAt' | 'balance';
 }
@@ -610,6 +623,19 @@ export interface KickPlayerResponse {
 
 // ============================================================ 4 table templates
 
+/**
+ * Table look (same shape as TableDesign in game.contracts). Colours are
+ * `#RRGGBB`. Every field is optional; omitted fields come from the preset
+ * (or the name-based automatic style).
+ */
+export interface TableDesignView {
+  preset?: 'emerald' | 'midnight' | 'gold' | 'ruby' | 'sapphire' | 'teal' | 'royal' | 'onyx';
+  shape?: 'oval' | 'stadium' | 'octagon' | 'hexagon' | 'roundedRect';
+  feltColor?: string;
+  railColor?: string;
+  trim?: 'gold' | 'silver' | 'rose';
+}
+
 export interface TableTemplateView {
   templateId: string;
   name: string;
@@ -623,6 +649,8 @@ export interface TableTemplateView {
   enabled: boolean;
   /** Keep one table of this template open in the lobby (opened at startup / when enabled). */
   seeded: boolean;
+  /** Look shown in the app; null = picked automatically from the name. */
+  design: TableDesignView | null;
   createdAt: number;
   updatedAt: number;
   /** Open tables created from it. */
@@ -643,6 +671,8 @@ export interface CreateTableTemplateRequest {
   turnSeconds?: number | null;
   seeded?: boolean;
   enabled?: boolean;
+  /** null clears it (automatic look). */
+  design?: TableDesignView | null;
   reason?: string;
 }
 export type UpdateTableTemplateRequest = Partial<Omit<CreateTableTemplateRequest, 'reason'>> & { reason?: string };
@@ -790,6 +820,8 @@ export interface AdminTournamentItem {
   finishedAt: number | null;
   tables: number;
   createdByAdmin: boolean;
+  /** Only on the POST /admin/tournaments response: players announced to. */
+  notified?: number;
 }
 
 export interface BlindLevelView {
@@ -831,6 +863,13 @@ export interface CreateTournamentRequest {
   lateRegLevels?: number;
   reEntry?: boolean;
   registrationOpensMinutes?: number;
+  /**
+   * Announce it to every active player (inbox + push, category TOURNAMENTS,
+   * which players can mute in their notification settings). Default true.
+   */
+  notifyPlayers?: boolean;
+  /** Custom announcement text, 3–200 chars. Default: name, start time, buy-in and prize pool. */
+  announcement?: string;
 }
 
 /** POST /admin/tournaments/:id/cancel — 409 when already COMPLETED/CANCELLED. */

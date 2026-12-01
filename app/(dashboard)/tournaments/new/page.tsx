@@ -27,7 +27,7 @@ export default async function NewTournamentPage() {
         back={{ href: "/tournaments", label: "Tournaments" }}
         eyebrow="Game"
         title="Schedule a tournament"
-        description="Scheduled MTT. Registration opens automatically before the start; cancelling refunds every entry."
+        description="Scheduled MTT. Every player gets a notification and it appears on the app's Home. Registration opens automatically before the start; cancelling refunds every entry."
       />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card title="Details" className="xl:col-span-2">
@@ -68,6 +68,22 @@ export default async function NewTournamentPage() {
               { name: "lateRegLevels", label: "Late registration (levels)", type: "number", min: 0, max: 20 },
               { name: "registrationOpensMinutes", label: "Registration opens (min before)", type: "number", min: 5, max: 1440, defaultValue: 60 },
               { name: "reEntry", label: "Allow re-entry", type: "checkbox" },
+              {
+                name: "notifyPlayers",
+                label: "Notify all players",
+                type: "checkbox",
+                defaultValue: true,
+                help: "push notification + inbox; it also shows on the app's Home",
+                wide: true,
+              },
+              {
+                name: "announcement",
+                label: "Notification message (optional)",
+                type: "textarea",
+                rows: 2,
+                placeholder: "Default: buy-in, prize pool and start time — e.g. “Free Sunday cup, 50K prize pool. Join now!”",
+                wide: true,
+              },
             ]}
           />
         </Card>

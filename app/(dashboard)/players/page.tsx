@@ -13,6 +13,8 @@ import { Badge, PlatformBadge, SignupMethodBadge, StatusBadge } from "@/componen
 import { chips, date, dateTime, num } from "@/lib/format";
 import { flat, str, type SearchParams } from "@/lib/params";
 import { METHOD_OPTIONS, opt, PLATFORM_OPTIONS, YES_NO } from "@/lib/options";
+import { COUNTRY_OPTIONS } from "@/lib/countries";
+import { CountryCell } from "@/components/country";
 
 export const metadata: Metadata = { title: "Players" };
 
@@ -27,6 +29,7 @@ export default async function PlayersPage({ searchParams }: { searchParams: Prom
       status: str(sp, "status"),
       guest: str(sp, "guest"),
       vip: str(sp, "vip"),
+      country: str(sp, "country"),
       sort: str(sp, "sort"),
       cursor: str(sp, "cursor"),
       limit: 50,
@@ -51,6 +54,7 @@ export default async function PlayersPage({ searchParams }: { searchParams: Prom
             { type: "select", name: "status", label: "Status", options: opt(["ACTIVE", "SUSPENDED", "BANNED", "DELETED"]) },
             { type: "select", name: "guest", label: "Guest", options: YES_NO, allLabel: "Any" },
             { type: "select", name: "vip", label: "VIP", options: YES_NO, allLabel: "Any" },
+            { type: "select", name: "country", label: "Country", options: COUNTRY_OPTIONS },
             {
               type: "select",
               name: "sort",
@@ -124,7 +128,18 @@ export default async function PlayersPage({ searchParams }: { searchParams: Prom
                 },
                 { header: "Lvl", align: "right", sort: (r) => r.level, cell: (r) => num(r.level) },
                 { header: "Balance", align: "right", sort: (r) => r.balance, cell: (r) => <span className="font-mono">{chips(r.balance)}</span> },
-                { header: "Country", sort: (r) => r.country, cell: (r) => r.country ?? "—" },
+                {
+                  header: "Country",
+                  sort: (r) => r.country,
+                  cell: (r) => (
+                    <CountryCell
+                      country={r.country}
+                      source={r.countrySource}
+                      seen={r.countriesSeen}
+                      profileCountry={!!r.country && r.country !== r.lastCountry && r.country !== r.signupCountry}
+                    />
+                  ),
+                },
                 {
                   header: "Last seen",
                   sort: (r) => r.lastSeenAt ?? 0,

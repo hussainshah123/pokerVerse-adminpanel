@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CountryCell } from "@/components/country";
+import { countryName, flag } from "@/lib/countries";
 import { tryApi } from "@/lib/api";
 import { ADMIN_API, can, getAdmin } from "@/lib/auth";
 import type { AdminPlayerDetail } from "@/lib/admin.contracts";
@@ -163,7 +165,9 @@ export default async function PlayerDetailPage({ params }: PageProps<"/players/[
             items={[
               ["User id", <code key="u" className="font-mono text-xs">{p.userId}</code>],
               ["Email", p.email ?? "—"],
-              ["Country", p.country ?? "—"],
+              ["Country (profile)", p.country ? `${flag(p.country)} ${countryName(p.country)}` : "Not set"],
+              ["Playing from", <CountryCell key="cc" country={p.lastCountry} source={p.countrySource} seen={p.countriesSeen} />],
+              ["Signed up from", p.signupCountry ? `${flag(p.signupCountry)} ${countryName(p.signupCountry)}` : "—"],
               ["Birth year", p.birthYear ?? "—"],
               ["Profile completed", p.profileCompleted ? "Yes" : "No"],
               ["Username changed", dateTime(p.usernameChangedAt)],
